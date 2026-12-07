@@ -46,11 +46,6 @@ Be aware to close the session after all your manipulations with the terminal.
 Session closing takes the current token and sends a request to terminate the session,
 see [close_session](#close_session) method.
 
-With `autoClose` enabled, the service also tries to close open sessions during
-Node's `beforeExit` event. If a session fails to close, it reports
-`ErrorClosingSession` to stderr and sets the process exit code to 1 unless
-a nonzero exit code is already set.
-
 # API
 
 **TerminalService**

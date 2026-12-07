@@ -30,7 +30,8 @@ const isFinancialCommand = (command) => /^F.*/.test(command);
 
 // Adding event handler on beforeExit and exit process events to process open terminals
 process.on('beforeExit', () => {
-  Promise.all(
+  // eslint-disable-next-line no-void -- Keep shutdown rejections observable by the host process.
+  void Promise.all(
     autoCloseTerminals.map(
       ({ state, terminal, log }) => {
         switch (state.terminalState) {
@@ -60,10 +61,7 @@ process.on('beforeExit', () => {
         throw new TerminalRuntimeError.ErrorClosingSession();
       }
     }
-  ).catch((err) => {
-    process.exitCode = process.exitCode || 1;
-    console.error(err);
-  });
+  );
 });
 /* istanbul ignore next */
 process.on('exit', () => {

@@ -101,28 +101,23 @@ describe('#Terminal', function terminalTest() {
 
       expect(closeSession.callCount).to.equal(0);
     });
-    it('should report a failed shutdown and set a failing exit code', async () => {
-      closeSession.resolves(true);
+    it('should emit an unhandled rejection when a session fails to close', async () => {
+      closeSession.rejects(closeSessionError);
       const terminal = new TerminalService(getTerminalConfig());
-      await terminal.executeCommand('I');
 
-      const failedClose = sinon.stub(terminal, 'closeSession').rejects(closeSessionError);
-      const report = sinon.stub(console, 'error');
-      const previousExitCode = process.exitCode;
+      await terminal.executeCommand('I');
+      expect(closeSession).to.have.callCount(0);
+
+      const onRejection = sinon.spy();
+      process.once('unhandledRejection', onRejection);
       try {
-        process.exitCode = 0;
         process.emit('beforeExit');
         await wait();
-
-        expect(failedClose).to.have.callCount(1);
+        expect(closeSession).to.have.callCount(1);
         expect(ErrorClosingSessionStub).to.have.callCount(1);
-        expect(report).to.have.been.calledOnceWithExactly(errorInstance);
-        expect(process.exitCode).to.equal(1);
+        expect(onRejection).to.have.been.calledWith(errorInstance);
       } finally {
-        process.exitCode = previousExitCode;
-        report.restore();
-        failedClose.restore();
-        await terminal.closeSession();
+        process.removeListener('unhandledRejection', onRejection);
       }
     });
     it('should autoclose more than one terminal', async () => {
