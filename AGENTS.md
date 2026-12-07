@@ -23,7 +23,7 @@ Keep the implementation style conservative. This project uses `require`, `module
 - Run lint: `npm run lint`
 - Apply lint fixes: `npm run fix`
 
-The package manager is npm. Keep `package-lock.json` in sync when dependencies change. There is no `.nvmrc`; `.travis.yml` still documents the historical Node.js 8 CI target, while the current lockfile uses modern npm lockfile format.
+The package manager is npm. Keep `package-lock.json` in sync when dependencies change. GitHub Actions uses Node.js 20 and sends `coverage/lcov.info` to SonarQube Cloud.
 
 ## Repository Layout
 

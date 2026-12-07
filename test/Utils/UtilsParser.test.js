@@ -60,7 +60,7 @@ describe('#utilsParser', () => {
         .then(() => assert(false, 'Error should be thrown'))
         .catch((err) => {
           expect(err).to.be.an.instanceOf(RequestError.RequestRuntimeError.UnhandledError);
-          expect(err.causedBy).to.be.an.instanceOf(UtilsError.UtilsRuntimeError);
+          expect(err.cause).to.be.an.instanceOf(UtilsError.UtilsRuntimeError);
         });
     });
   });
@@ -122,7 +122,7 @@ describe('#utilsParser', () => {
         .then(() => assert(false, 'Error should be thrown'))
         .catch((err) => {
           expect(err).to.be.an.instanceOf(RequestError.RequestRuntimeError.UnhandledError);
-          expect(err.causedBy).to.be.an.instanceOf(UtilsError.UtilsRuntimeError);
+          expect(err.cause).to.be.an.instanceOf(UtilsError.UtilsRuntimeError);
         });
     });
 
@@ -139,7 +139,7 @@ describe('#utilsParser', () => {
         .then(() => assert(false, 'Error should be thrown'))
         .catch((err) => {
           expect(err).to.be.an.instanceOf(RequestError.RequestRuntimeError.UnhandledError);
-          expect(err.causedBy).to.be.an.instanceOf(UtilsError.UtilsRuntimeError);
+          expect(err.cause).to.be.an.instanceOf(UtilsError.UtilsRuntimeError);
         });
     });
   });
