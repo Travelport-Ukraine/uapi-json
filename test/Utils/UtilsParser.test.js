@@ -9,6 +9,18 @@ const UtilsError = uAPI.errors.Utils;
 const RequestError = uAPI.errors.Request;
 const xmlFolder = `${__dirname}/../FakeResponses/Utils`;
 
+async function assertWrappedFault(root, fixture) {
+  const parser = new Parser(root, 'v52_0', {});
+  const xml = fs.readFileSync(`${xmlFolder}/../Other/${fixture}`, 'utf8');
+  const json = await parser.parse(xml);
+  const fault = parser.mergeLeafRecursive(json['SOAP:Fault'][0]);
+  assert.throws(() => utilsParser.UTILS_ERROR.call(parser, fault), (err) => {
+    expect(err).to.be.an.instanceOf(RequestError.RequestRuntimeError.UnhandledError);
+    expect(err.cause).to.be.an.instanceOf(UtilsError.UtilsRuntimeError);
+    return true;
+  });
+}
+
 describe('#utilsParser', () => {
   describe('currencyConvert()', () => {
     it('should parse single currency pair request', () => {
@@ -47,22 +59,9 @@ describe('#utilsParser', () => {
       should.fail('No error was thrown');
     });
 
-    it('should test error handling', () => {
-      const parseFunction = utilsParser.UTILS_ERROR;
-      const uParser = new Parser('util:CurrencyConversionRsp', 'v52_0', {});
-      const xml = fs.readFileSync(`${xmlFolder}/../Other/UnableToFareQuoteError.xml`).toString(); // any error
-      return uParser
-        .parse(xml)
-        .then((json) => {
-          const errData = uParser.mergeLeafRecursive(json['SOAP:Fault'][0]);
-          return parseFunction.call(uParser, errData);
-        })
-        .then(() => assert(false, 'Error should be thrown'))
-        .catch((err) => {
-          expect(err).to.be.an.instanceOf(RequestError.RequestRuntimeError.UnhandledError);
-          expect(err.cause).to.be.an.instanceOf(UtilsError.UtilsRuntimeError);
-        });
-    });
+    it('should wrap a currency conversion fault', () => (
+      assertWrappedFault('util:CurrencyConversionRsp', 'UnableToFareQuoteError.xml')
+    ));
   });
   describe('referenceData()', () => {
     it('should parse sample data response for Country', () => {
@@ -109,38 +108,12 @@ describe('#utilsParser', () => {
       should.fail('No error was thrown');
     });
 
-    it('should test error handling', () => {
-      const parseFunction = utilsParser.UTILS_ERROR;
-      const uParser = new Parser('util:ReferenceDataRetrieveRsp', 'v52_0', {});
-      const xml = fs.readFileSync(`${xmlFolder}/../Other/ReferenceDataError.xml`).toString(); // any error
-      return uParser
-        .parse(xml)
-        .then((json) => {
-          const errData = uParser.mergeLeafRecursive(json['SOAP:Fault'][0]);
-          return parseFunction.call(uParser, errData);
-        })
-        .then(() => assert(false, 'Error should be thrown'))
-        .catch((err) => {
-          expect(err).to.be.an.instanceOf(RequestError.RequestRuntimeError.UnhandledError);
-          expect(err.cause).to.be.an.instanceOf(UtilsError.UtilsRuntimeError);
-        });
-    });
+    it('should wrap a reference data fault', () => (
+      assertWrappedFault('util:ReferenceDataRetrieveRsp', 'ReferenceDataError.xml')
+    ));
 
-    it('should test error handling', () => {
-      const parseFunction = utilsParser.UTILS_ERROR;
-      const uParser = new Parser('SOAP:Fault', 'v52_0', {});
-      const xml = fs.readFileSync(`${xmlFolder}/../Other/ReferenceDataError.xml`).toString(); // any error
-      return uParser
-        .parse(xml)
-        .then((json) => {
-          const errData = uParser.mergeLeafRecursive(json['SOAP:Fault'][0]);
-          return parseFunction.call(uParser, errData);
-        })
-        .then(() => assert(false, 'Error should be thrown'))
-        .catch((err) => {
-          expect(err).to.be.an.instanceOf(RequestError.RequestRuntimeError.UnhandledError);
-          expect(err.cause).to.be.an.instanceOf(UtilsError.UtilsRuntimeError);
-        });
-    });
+    it('should wrap a fault with a SOAP fault root', () => (
+      assertWrappedFault('SOAP:Fault', 'ReferenceDataError.xml')
+    ));
   });
 });

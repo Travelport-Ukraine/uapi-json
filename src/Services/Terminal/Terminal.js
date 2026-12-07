@@ -60,7 +60,10 @@ process.on('beforeExit', () => {
         throw new TerminalRuntimeError.ErrorClosingSession();
       }
     }
-  );
+  ).catch((err) => {
+    process.exitCode = process.exitCode || 1;
+    console.error(err);
+  });
 });
 /* istanbul ignore next */
 process.on('exit', () => {
