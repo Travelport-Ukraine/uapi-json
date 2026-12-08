@@ -1,6 +1,7 @@
 const screenLib = require('galileo-screen');
 const { TerminalRuntimeError } = require('./TerminalErrors');
 const terminalService = require('./TerminalService');
+const { helpers } = require('../../node-errors-helpers');
 const validateServiceSettings = require('../../utils/validate-service-settings');
 const { getHashSubstr } = require('../../utils');
 
@@ -29,7 +30,8 @@ const isFinancialCommand = (command) => /^F.*/.test(command);
 
 // Adding event handler on beforeExit and exit process events to process open terminals
 process.on('beforeExit', () => {
-  Promise.all(
+  // eslint-disable-next-line no-void -- Keep shutdown rejections observable by the host process.
+  void Promise.all(
     autoCloseTerminals.map(
       ({ state, terminal, log }) => {
         switch (state.terminalState) {
@@ -89,11 +91,11 @@ const getErrorTagPrefix = (detailObject) => {
 };
 
 const isErrorRetriable = (e) => {
-  if (!e.causedBy || !e.causedBy.data || !e.causedBy.data.detail) {
+  const detail = helpers.getCause(e)?.data?.detail;
+  if (!detail) {
     return false;
   }
 
-  const { detail } = e.causedBy.data;
   const versionPrefix = getErrorTagPrefix(detail);
   const errorCode = detail[`${versionPrefix}:${ERROR_INFO_SUFFIX}`]
     && detail[`${versionPrefix}:${ERROR_INFO_SUFFIX}`][`${versionPrefix}:${ERROR_CODE_SUFFIX}`];

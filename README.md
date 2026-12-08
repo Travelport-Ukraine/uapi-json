@@ -1,8 +1,8 @@
 # Description 
-[![Build Status](https://travis-ci.org/Travelport-Ukraine/uapi-json.svg?branch=master)](https://travis-ci.org/Travelport-Ukraine/uapi-json)
-[![Coverage](https://img.shields.io/codecov/c/github/Travelport-Ukraine/uapi-json/stable.svg)](https://codecov.io/gh/Travelport-Ukraine/uapi-json/branch/stable)
+[![CI](https://github.com/Travelport-Ukraine/uapi-json/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Travelport-Ukraine/uapi-json/actions/workflows/ci.yml)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=Travelport-Ukraine_uapi-json&metric=coverage)](https://sonarcloud.io/dashboard?id=Travelport-Ukraine_uapi-json)
 [![NPM](https://img.shields.io/npm/dt/uapi-json.svg)](https://www.npmjs.com/package/uapi-json)
-[![Tag](https://img.shields.io/github/tag/Travelport-Ukraine/uapi-json.svg)](https://travis-ci.org/Travelport-Ukraine/uapi-json)
+[![Tag](https://img.shields.io/github/tag/Travelport-Ukraine/uapi-json.svg)](https://github.com/Travelport-Ukraine/uapi-json/tags)
 
 Best Travelport Universal API wrapper ever :airplane: :mountain_railway: :hotel:
 
@@ -60,9 +60,12 @@ AirService.importPNR().catch((err) => {
 });
 ```
 
-As the [`node-errors-helpers`](https://github.com/Travelport-Ukraine/errors-helpers) library used for error generating,
-we strongly recommend you to take a look at it.
-It also has several useful helpers to handle errors.
+Starting with uapi-json 1.21.0, read a wrapped error's parent from `err.cause`.
+If you also handle errors from earlier releases, use `helpers.getCause(err)` from
+`const { helpers } = require('node-errors-helpers')()` with node-errors-helpers v2.
+It reads the native cause and falls back to the legacy `err.causedBy`.
+The native cause is non-enumerable. For JSON reports, `helpers.getObject(err)`
+keeps the nested `causedBy` field.
 
 # Settings
 <a name="settings"></a>

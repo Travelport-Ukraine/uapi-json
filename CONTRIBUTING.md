@@ -35,3 +35,9 @@ To run tests:
 
     npm run test
 
+Run `npm run cover` to execute the tests with coverage and generate `coverage/lcov.info`.
+GitHub Actions runs lint and coverage on pushes and pull requests to `master` and `stable`.
+For trusted runs, the Verify job submits coverage to SonarQube Cloud and waits for the quality gate.
+The repository needs access to a GitHub Actions secret named `SONAR_TOKEN` with analysis permission
+for `Travelport-Ukraine_uapi-json`. Select CI-based analysis in the SonarQube Cloud project settings.
+
