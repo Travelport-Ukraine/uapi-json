@@ -347,8 +347,8 @@ NOTE-
       if (settings.instanceOf) {
         expect(err).to.be.an.instanceOf(settings.instanceOf);
       }
-      if (settings.causedBy) {
-        expect(err.causedBy).to.be.an.instanceOf(settings.causedBy);
+      if (settings.cause) {
+        expect(err.cause).to.be.an.instanceOf(settings.cause);
       }
       if (settings.callCounts) {
         settings.callCounts.forEach(
@@ -364,7 +364,7 @@ NOTE-
       terminalResults,
       terminalCallCounts,
       instanceOf,
-      causedBy,
+      cause,
     }) => {
       const airService = () => airFunctions.reduce(
         (acc, { name, func }) => ({
@@ -388,7 +388,7 @@ NOTE-
         .catch((error) => {
           checkError(error, {
             instanceOf,
-            causedBy,
+            cause,
             callCounts: [
               ...airFunctions,
               { func: executeCommand, count: terminalCallCounts.executeCommand },
@@ -420,7 +420,7 @@ NOTE-
           closeSession: 1,
         },
         instanceOf: AirRuntimeError.UnableToImportPnr,
-        causedBy: AirRuntimeError.UnableToSaveBookingWithExtraSegment,
+        cause: AirRuntimeError.UnableToSaveBookingWithExtraSegment,
       });
     };
 
@@ -968,9 +968,10 @@ NOTE-
         }];
 
       await Promise.all(errorCases.map(async ({ InstanceError, CausedByInstanceError }) => {
+        const ticketError = new CausedByInstanceError('Some error');
         const AirService = () => ({
           getUniversalRecordByPNR: () => Promise.resolve({ uapi_reservation_locator: 'RLC001' }),
-          getTickets: () => Promise.reject(new CausedByInstanceError('Some error')),
+          getTickets: () => Promise.reject(ticketError),
         });
         const createAirService = proxyquire('../../src/Services/Air/Air', {
           './AirService': AirService,
@@ -983,13 +984,15 @@ NOTE-
         } catch (err) {
           expect(err).to.be.an.instanceof(InstanceError);
 
-          if (err.causedBy) {
-            expect(err.causedBy).to.be.an.instanceof(CausedByInstanceError);
+          if (InstanceError === AirRuntimeError.NoAgreement) {
+            expect(err).to.equal(ticketError);
+          } else {
+            expect(err.cause).to.equal(ticketError);
           }
         }
       }));
     });
-    it('should work with right responses', (done) => {
+    it('should work with right responses', async () => {
       const importBookingVoidResponse = JSON.parse(
         fs.readFileSync(path.join(responsesDir, 'importBooking_VOID.json')).toString()
       );
@@ -998,18 +1001,14 @@ NOTE-
       );
       const AirService = () => ({
         getUniversalRecordByPNR: () => Promise.resolve(importBookingVoidResponse),
-        getTickets: () => Promise.resolve(getTicketVoidResponse),
+        getTickets: () => Promise.resolve([getTicketVoidResponse]),
       });
       const createAirService = proxyquire('../../src/Services/Air/Air', {
         './AirService': AirService,
       });
       const service = createAirService({ auth });
-      service.getTickets({ pnr: 'XDQTZ4' })
-        .then((response) => {
-          expect(response).to.be.an('array');
-        })
-        .then(done)
-        .catch((err) => done(err.causedBy));
+      const response = await service.getTickets({ pnr: 'XDQTZ4' });
+      expect(response).to.deep.equal([getTicketVoidResponse]);
     });
   });
 
@@ -1150,7 +1149,7 @@ NOTE-
         .then(() => Promise.reject(new Error('Error has not occured')))
         .catch((err) => {
           expect(err).to.be.an.instanceof(AirRuntimeError.FailedToCancelTicket);
-          expect(err.causedBy).to.be.an.instanceof(Error);
+          expect(err.cause).to.be.an.instanceof(Error);
         });
     });
     it('should cancel ticket if info is complete', () => {
@@ -1226,7 +1225,7 @@ NOTE-
     const openTicket = { tickets: [{ coupons: [{ status: 'O' }, { status: 'O' }] }] };
     const failTicket = { tickets: [{ coupons: [{ status: 'F' }, { status: 'A' }] }] };
 
-    async function assertCall(options, tickets, errorClass, causedByClass) {
+    async function assertCall(options, tickets, errorClass, causeClass) {
       const getUniversalRecordByPNR = sinon.stub()
         .resolves(getURbyPNRSampleTicketedWithEmptyTickets);
       const getTickets = sinon.spy(async () => {
@@ -1258,8 +1257,8 @@ NOTE-
       } catch (e) {
         if (errorClass) {
           expect(e).to.be.an.instanceOf(errorClass);
-          if (causedByClass) {
-            expect(e.causedBy).to.be.an.instanceOf(causedByClass);
+          if (causeClass) {
+            expect(e.cause).to.be.an.instanceOf(causeClass);
           }
         } else {
           throw e;

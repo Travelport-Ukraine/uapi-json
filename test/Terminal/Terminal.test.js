@@ -101,18 +101,24 @@ describe('#Terminal', function terminalTest() {
 
       expect(closeSession.callCount).to.equal(0);
     });
-    it('should throw an error when failed to close session', async () => {
+    it('should emit an unhandled rejection when a session fails to close', async () => {
       closeSession.rejects(closeSessionError);
       const terminal = new TerminalService(getTerminalConfig());
 
       await terminal.executeCommand('I');
       expect(closeSession).to.have.callCount(0);
 
-      process.emit('beforeExit');
-      await wait();
-
-      expect(closeSession).to.have.callCount(1);
-      expect(ErrorClosingSessionStub).to.have.callCount(1);
+      const onRejection = sinon.spy();
+      process.once('unhandledRejection', onRejection);
+      try {
+        process.emit('beforeExit');
+        await wait();
+        expect(closeSession).to.have.callCount(1);
+        expect(ErrorClosingSessionStub).to.have.callCount(1);
+        expect(onRejection).to.have.been.calledWith(errorInstance);
+      } finally {
+        process.removeListener('unhandledRejection', onRejection);
+      }
     });
     it('should autoclose more than one terminal', async () => {
       closeSession.resolves(true);
@@ -149,6 +155,36 @@ describe('#Terminal', function terminalTest() {
     beforeEach(() => {
       executeCommand.reset();
       executeCommand.withArgs(commandMatch(`SEM/${defaultPcc}/AG`)).resolves(getTerminalResponse('SEM'));
+    });
+
+    const providerFault = (code) => new TerminalRuntimeError({
+      detail: { 'common_v33_0:ErrorInfo': { 'common_v33_0:Code': code } },
+    });
+    const sessionFault = providerFault('14058');
+    const nativeError = new UnhandledError(null, sessionFault);
+    const legacyError = Object.assign(new Error('Legacy wrapper'), { causedBy: sessionFault });
+    [
+      ['retries a native session fault three times', nativeError, 4],
+      ['retries a legacy session fault three times', legacyError, 4],
+      ['passes an unrelated code directly to the handler', new UnhandledError(null, providerFault('6119')), 1],
+      ['checks only the immediate parent', new UnhandledError(null, nativeError), 1],
+    ].forEach(([description, error, attempts]) => {
+      it(description, async () => {
+        const command = executeCommand.withArgs(commandMatch('ER')).rejects(error);
+        const uapiErrorHandler = sinon.stub().resolves(['OK']);
+        const terminal = new TerminalService({
+          ...getTerminalConfig(false),
+          options: { uapiErrorHandler },
+        });
+
+        expect(await terminal.executeCommand('ER')).to.equal('OK');
+        expect(command).to.have.callCount(attempts);
+        expect(uapiErrorHandler).to.have.been.calledOnceWithExactly(
+          sinon.match.func,
+          { command: 'ER', error }
+        );
+        await terminal.closeSession();
+      });
     });
 
     it('should fail if no handlers provided', async () => {

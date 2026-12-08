@@ -21,7 +21,7 @@ describe('#TerminalParser', () => {
       .then(() => Promise.reject(new Error('Error not thrown')))
       .catch((err) => {
         expect(err).to.be.an.instanceOf(RequestError.RequestRuntimeError.UnhandledError);
-        expect(err.causedBy).to.be.an.instanceOf(TerminalError.TerminalRuntimeError);
+        expect(err.cause).to.be.an.instanceOf(TerminalError.TerminalRuntimeError);
       }));
 
     it('should throw an error on HCA error', async () => {
@@ -71,7 +71,7 @@ describe('#TerminalParser', () => {
         .then(() => { throw new Error('Error not thrown'); })
         .catch((err) => {
           expect(err).to.be.an.instanceOf(RequestError.RequestRuntimeError.UnhandledError);
-          expect(err.causedBy).to.be.an.instanceOf(TerminalError.TerminalRuntimeError);
+          expect(err.cause).to.be.an.instanceOf(TerminalError.TerminalRuntimeError);
         });
     });
   });
@@ -83,7 +83,7 @@ describe('#TerminalParser', () => {
         throw new Error('Successfully parsed error result');
       }).catch((err) => {
         expect(err).to.be.an.instanceOf(RequestError.RequestRuntimeError.UnhandledError);
-        expect(err.causedBy).to.be.an.instanceOf(RequestError.RequestSoapError.SoapServerError);
+        expect(err.cause).to.be.an.instanceOf(RequestError.RequestSoapError.SoapServerError);
       });
     });
     it('should throw an error when no host token in response', () => {
